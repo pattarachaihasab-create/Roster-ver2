@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ตารางเวร ER และนิติเวช</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--tx:#1b2430;--mu:#5d6b7c;--bd:#d3dae3;--ac:#0b6e8a;--ac2:#e3f3f7;--inp:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11161c;--card:#1a222b;--tx:#e8edf3;--mu:#9aa8b8;--bd:#2e3a47;--ac:#4cc3e0;--ac2:#16303a;--inp:#121920;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#11161c;--card:#1a222b;--tx:#e8edf3;--mu:#9aa8b8;--bd:#2e3a47;--ac:#4cc3e0;--ac2:#16303a;--inp:#121920;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:'Sarabun',system-ui,'Noto Sans Thai',sans-serif;font-size:16px;line-height:1.4}
+main{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:1.35rem;margin:0;text-align:center}
+.sub{text-align:center;color:var(--mu);margin:2px 0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center;margin-bottom:14px}
+.bar label{display:flex;align-items:center;gap:6px;font-weight:600}
+select,input,textarea,button{font:inherit;color:var(--tx);background:var(--inp);border:1px solid var(--bd);border-radius:8px;padding:6px 8px;max-width:100%}
+button{cursor:pointer;background:var(--ac);color:#fff;border-color:var(--ac);font-weight:600}
+button.g{background:var(--card);color:var(--tx);border-color:var(--bd)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h2{font-size:1.05rem;margin:0 0 8px;color:var(--ac)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.f{display:flex;flex-direction:column;gap:3px}
+.f span{font-size:.85rem;color:var(--mu);font-weight:600}
+.f select,.f input{width:100%}
+.rest{margin-bottom:10px}
+.rest h3{font-size:.95rem;margin:0 0 6px;background:var(--ac2);padding:4px 8px;border-radius:6px}
+.wrap{overflow-x:auto}
+dialog{background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:12px;max-width:520px;width:92%}
+textarea{width:100%;height:300px}
+@media print{
+ body{background:#fff;color:#000;font-size:12px}
+ .bar button,.noprint{display:none!important}
+ .card{break-inside:avoid;border-color:#999;margin-bottom:6px;padding:6px}
+ select,input{border:0;border-bottom:1px solid #999;border-radius:0;appearance:none;-webkit-appearance:none;background:none;color:#000;padding:1px 2px}
+ .bar select{border:0}
+}
+</style>
+</head>
+<body>
+<main>
+<h1>ตารางเวรที่ได้รับมอบหมายประจำวัน</h1>
+<div class="sub">หน่วยงานอุบัติเหตุฉุกเฉินและนิติเวช โรงพยาบาลสิรินธร อุบลราชธานี</div>
+<div class="bar">
+ <label>วันที่ <select id="d"></select></label>
+ <label>เดือน <select id="m"></select></label>
+ <label>พ.ศ. <select id="y"></select></label>
+ <button class="g" id="edit">แก้ไขรายชื่อ</button>
+ <button class="g" id="clear">ล้างตาราง</button>
+ <button id="print">พิมพ์</button>
+</div>
+<div id="app"></div>
+</main>
+
+<dialog id="dlg">
+ <p><b>รายชื่อบุคลากร</b> (หนึ่งชื่อต่อบรรทัด)</p>
+ <textarea id="ta"></textarea>
+ <p style="display:flex;gap:8px;justify-content:flex-end;margin:8px 0 0"><button class="g" id="cx">ยกเลิก</button><button id="ok">บันทึก</button></p>
+</dialog>
+
+<script>
+const DEF=["นายวรวุฒิ พงษ์อุดม","นางสุภัทรา กั้วมาลา","น.ส.จุฬาลักษณ์ สมานมิตร","น.ส.ศศิภา สีดา","น.ส.วิชุดา เรือนเจริญ","น.ส.กฤษติยาภรณ์ หมื่นพรม","นายพรหมพระวรรณ บุญสนิท","น.ส.สาริณี เข็มเพชร","น.ส.เอมอักษร ศรีคำมา","น.ส.นาตยา ทองสวัสดิ์","น.ส.อินทร์ธุอร มาพงษ์","น.ส.จิรวดี ผาสุข","นายภัทรชัย หาทรัพย์","น.ส.ฐานิดา คูณภาค","น.ส.สุชัญญา เขียวสะอาด","น.ส.สุนทรีย์ แสงอ่อน","น.ส.ปริณดา สุทนัง","นางอามรทิพย์ อุทัย","น.ส.ฐาปะนี ผลทวี","น.ส.เทพศิรินทร์ ทาธิสา","น.ส.อัมรินทร์ อุมทุม","นางจามจุรี พุ่มจันทร์","น.ส.มิ่งสมร พุทธะ","น.ส.อรทัย เขาทอง","น.ส.อารียา พัดเย็น","น.ส.ปฐมาวดี ทองพิทักษ์","น.ส.ภัควลัญชญ์ เจริญศักดิ์","น.ส.วาสนา ยุยรัมย์","น.ส.วรัญธร วิระพัฒร์","นส. เพียงใจ ฝางคำ","นส. นันทอกานต์ จำปาแพง","นส. ชมัยพร อินตะนัย"];
+const MON=["มกราคม","กุมภาพันธ์","มีนาคม","เมษายน","พฤษภาคม","มิถุนายน","กรกฎาคม","สิงหาคม","กันยายน","ตุลาคม","พฤศจิกายน","ธันวาคม"];
+const DOC=["พญ. ญาณิศร ทุมเสน","นพ. ณัฎฐ์นนท์ พละพงศ์","พญ. จิรพรรณ แก้วนิมิตดี","นพ. ณัฐพงษ์ เกตุนวม","นพ. ณัฐธัญ สกนธวัฒน์","นพ. กฤตเมธ สงวนนาม","นพ. ทัตเทพ ลาภเตโช"];
+const DRV=["นายสมาน หาทรัพย์","นายทองดี สีดากิจ","นายธนารัชต์ พิมพา","นายจักรพันธ์ เชื้อโชติ","นายสนธยา แสดใหม่","นายสิทธิพันธ์ พาสุข","นายสมหมาย เหล่าดี","นายมานพ มลิวัลย์"];
+const XR=["นส.ภัสชา","นายณัฐวัฒน์","นายสมยศ"];
+const PH=["ภญ. สุวรส","ภญ. ณัฐวุฒิ","ภญ. ชิดชนก","ภญ. ธิติสุดา","ภญ. ธัญภา","นายจักรกฤษณ์","น.ส.ฉันทนา","นส. ฟิลิปดาห์","นส. ปนัดดา","นส. เพชรศรี","นส. ราตรี","นส. ณัฏฐิกา","นส. สุทธิลักษณ์","นายโชคชัย","นายวิชัย"];
+const SEC=["นายประสิทธ์ ทัดเทียม","นายทวีชัย ขันสะอาด","นายคณิศร พิมพา","นายปนะสิทธ์ ดุจดา"];
+const LAB=["ใบหยก","กิตติยากร","สนธยา","ธีรุตม์","สภาพร"];
+const KEY="dutyRoster.v2";
+let S={staff:DEF.slice(),f:{}};
+const now=new Date();
+S.d=now.getDate();S.m=now.getMonth();S.y=now.getFullYear()+543;
+try{const r=localStorage.getItem(KEY);if(r){const o=JSON.parse(r);if(o&&o.f){S=Object.assign(S,o)}}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/"/g,"&quot;");
+
+function sel(k,label,L){
+ return `<div class="f"><span>${label}</span><select data-k="${k}"><option value=""></option>${(L||S.staff).map(n=>`<option>${esc(n)}</option>`).join("")}</select></div>`;
+}
+function txt(k,label,ph){return `<div class="f"><span>${label}</span><input data-k="${k}" placeholder="${ph||'พิมพ์ชื่อ'}"></div>`}
+function rest(p,title){return `<div class="rest"><h3>${title}</h3><div class="grid">${sel(p+"b1","บ1")}${sel(p+"b2","บ2")}${txt(p+"na","NA 1")}</div></div>`}
+
+function cmb(k,label){return `<div class="f"><span>${label}</span><input data-k="${k}" list="stf" placeholder="เลือกหรือพิมพ์ชื่อ"></div>`}
+function blk(t,p,L,labs){return `<div class="card"><h2>${t}</h2><div class="grid">${labs.map((l,i)=>sel(p+i,l,L)).join("")}</div></div>`}
+function render(){
+ let oc="";
+ [["ช","ช (เช้า)"],["บ","บ (บ่าย)"],["ด","ด (ดึก)"]].forEach(([c,t])=>{
+  oc+=`<div><b>${t}</b><div style="display:grid;gap:8px;margin-top:6px">${[1,2,3].map(i=>sel("oc"+c+i,c+i)).join("")}</div></div>`;
+ });
+ $("app").innerHTML=`
+ <datalist id="stf">${S.staff.map(n=>`<option value="${esc(n)}">`).join("")}</datalist><div class="card"><h2>แพทย์เวร</h2><div class="grid">${sel("er","ER",DOC)}${sel("ipd","IPD",DOC)}</div></div>
+ <div class="card"><h2>ตารางเวร ON CALL</h2><div class="grid">${oc}</div></div>
+ ${blk("ตารางเวร พขร","drv",DRV,["1","2","3"])}${blk("ตารางเวร X-ray","xr",XR,["ช","บ","ด"])}${blk("ตารางเวร เภสัชกร","ph",PH,["ช","บ","ด"])}${blk("ตารางเวร รักษาความปลอดภัย","sec",SEC,["ช","บ","ด"])}${blk("ตารางเวร Lab","lab",LAB,["ช","บ","ด"])}
+ <div class="card"><h2>1. ตารางเวรเช้า</h2><div class="grid">${sel("mc1a","ช1 (อินชาจ 1)")}${sel("mc1b","ช1 (อินชาจ 2)")}${sel("mc2a","ช2 (member 1)")}${sel("mc2b","ช2 (member 2)")}${sel("mc2w","ช2 (ทำแผล/ฉีดยา)")}${sel("mc4","ช4")}${sel("mc6","ช6")}${cmb("mna1","NA 1")}${cmb("mna2","NA 2")}</div></div>
+ <div class="card"><h2>2. ตารางเวรบ่าย</h2><div class="grid">${sel("ab1a","บ1 (อินชาจ 1)")}${sel("ab1b","บ1 (อินชาจ 2)")}${sel("ab2a","บ2 (member 1)")}${sel("ab2b","บ2 (member 2)")}${cmb("ana1","NA 1")}${cmb("ana2","NA 2")}</div></div>
+ <div class="card"><h2>3. ตารางเวรดึก</h2><div class="grid">${sel("n1","ด1")}${sel("n2","ด2")}${cmb("nna","NA 1")}</div></div>`;
+ document.querySelectorAll("[data-k]").forEach(e=>{
+  const v=S.f[e.dataset.k]||"";
+  if(e.tagName==="SELECT"&&v&&![...e.options].some(o=>o.value===v)){e.add(new Option(v,v))}
+  e.value=v;
+ });
+}
+function dates(){
+ $("d").innerHTML=Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join("");
+ $("m").innerHTML=MON.map((n,i)=>`<option value="${i}">${n}</option>`).join("");
+ const y0=now.getFullYear()+543;
+ $("y").innerHTML=Array.from({length:9},(_,i)=>y0-4+i).map(v=>`<option>${v}</option>`).join("");
+ $("d").value=S.d;$("m").value=S.m;$("y").value=S.y;
+}
+["d","m","y"].forEach(id=>$(id).addEventListener("change",e=>{S[id]=+e.target.value;save()}));
+$("app").addEventListener("input",e=>{const k=e.target.dataset.k;if(k){S.f[k]=e.target.value;save()}});
+$("print").onclick=()=>window.print();
+$("clear").onclick=()=>{if(confirm("ล้างข้อมูลในตารางทั้งหมด?")){S.f={};save();render()}};
+$("edit").onclick=()=>{$("ta").value=S.staff.join("\n");$("dlg").showModal()};
+$("cx").onclick=()=>$("dlg").close();
+$("ok").onclick=()=>{
+ const l=[...new Set($("ta").value.split("\n").map(s=>s.trim()).filter(Boolean))];
+ if(l.length){S.staff=l;save();render()}
+ $("dlg").close();
+};
+dates();render();
+</script>
+</body>
+</html>
